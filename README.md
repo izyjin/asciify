@@ -78,6 +78,16 @@ python asciify.py photo.jpg --help                   # справка
 - В Блокноте белый фон, поэтому для `.txt` лучше подходит режим `--light`.
 - Лучше всего получаются контрастные фото с понятным силуэтом.
 
+## Сайт
+
+`app.py` — минимальная веб-страница: выбираешь фото, и сразу скачивается цветной ASCII-арт в PNG (ширина 160, тёмный фон).
+
+```bash
+python app.py        # http://localhost:8000
+```
+
+На [Railway](https://railway.com) деплоится как есть: New Project → Deploy from GitHub repo, а потом Settings → Networking → Generate Domain. Команду запуска Railway берёт из `Procfile`.
+
 ## Сравнение качества
 
 Скрипт конвертирует все фото из `samples/` в разных режимах и складывает результат в `output/`. Удобно, если вы меняете настройки и хотите сравнить «до/после»:
@@ -109,6 +119,7 @@ python scripts/test_convert.py --widths 100 160 220  # три ширины
 
 ```
 asciify.py            команда для терминала
+app.py                сайт (Flask)
 ascii_art/            движок конвертации
   glyphs.py           рисование и измерение символов, шкала плотности
   preprocess.py       предобработка фото
