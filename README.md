@@ -1,4 +1,4 @@
-# ascii-converter
+# asciify
 
 Превращает фото в **качественный ASCII-арт**, а не в «кашу» из случайных букв.
 На выходе получается **PNG-картинка** и **.txt** файл. Можно сделать чёрно-белый или цветной вариант, на тёмном или светлом фоне.
@@ -25,7 +25,8 @@ VVXVoVV|)/==/)|xxx\\\\\OBBB000000BBO///_/(>>cc]oxx]xxooooooo
 1. Скачайте проект: зелёная кнопка **Code → Download ZIP** (и распакуйте) или
 
    ```bash
-   git clone https://github.com/izyjin/ascii-converter.git
+   git clone https://github.com/izyjin/asciify.git
+   cd asciify
    ```
 
 2. Откройте терминал в папке проекта и создайте окружение («коробку» для библиотек проекта):
