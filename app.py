@@ -7,6 +7,13 @@ The website: upload a photo, get the ASCII art PNG back as a download.
 
 Photos are converted in memory and never written to disk.
 
+## Abuse limits
+
+- uploads over 25 MB are refused
+- images over `MAX_PIXELS` are refused before decoding; big JPEGs are decoded
+  at reduced size and everything is shrunk to `MAX_SIDE` first
+- each IP gets `RATE_LIMIT` conversions per `RATE_WINDOW` seconds
+
 ```bash
 python app.py        # local, http://localhost:8000
 ```
@@ -19,17 +26,47 @@ from __future__ import annotations
 import html
 import io
 import os
+import threading
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
 from flask import Flask, Response, request, send_file
 from PIL import Image, UnidentifiedImageError
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from ascii_art import Settings, convert_to_files
 
 # What every upload is converted with.
 SETTINGS = Settings(width=160, color=True, dark_bg=True)
 
+MAX_PIXELS = 60_000_000  # refuse anything bigger (a 200 MP phone photo is fine as JPEG, see draft())
+MAX_SIDE = 3000  # the art is ~1500 px of detail anyway, so shrink before converting
+RATE_LIMIT = 10  # conversions...
+RATE_WINDOW = 60  # ...per this many seconds, per IP
+
 app = Flask(__name__)
+# Railway's proxy puts the real client IP in X-Forwarded-For; trust exactly one hop.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+
+_hits: dict[str, deque[float]] = defaultdict(deque)
+_hits_lock = threading.Lock()
+
+
+def rate_limited(ip: str) -> bool:
+    """Record a hit for `ip`; True if it is over the limit. In memory, per worker."""
+    now = time.monotonic()
+    with _hits_lock:
+        q = _hits[ip]
+        while q and now - q[0] > RATE_WINDOW:
+            q.popleft()
+        if len(q) >= RATE_LIMIT:
+            return True
+        q.append(now)
+        if len(_hits) > 10_000:  # forget idle IPs so the table can't grow forever
+            for k in [k for k, v in _hits.items() if not v or now - v[-1] > RATE_WINDOW]:
+                del _hits[k]
+        return False
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB
 
 BANNER = r"""
@@ -140,12 +177,18 @@ def index() -> Response:
 @app.post("/convert")
 def convert():
     """Take the uploaded `photo`, return `<name>_ascii.png`. 400 if it's not an image."""
+    if rate_limited(request.remote_addr or "?"):
+        return "slow down a bit, try again in a minute", 429
     file = request.files.get("photo")
     if file is None:
         return "no file", 400
     try:
-        image = Image.open(file.stream)
+        image = Image.open(file.stream)  # reads only the header, no pixels yet
+        image.draft("RGB", (MAX_SIDE, MAX_SIDE))  # JPEG: decode at 1/2, 1/4, 1/8 size
+        if image.width * image.height > MAX_PIXELS:
+            return "image is too big", 413
         image.load()
+        image.thumbnail((MAX_SIDE, MAX_SIDE))
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         return "that's not an image", 400
 
