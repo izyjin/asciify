@@ -1,4 +1,6 @@
-"""Turns a photo into ASCII art: saves a PNG and a .txt file.
+"""asciify: the command line tool.
+
+Turns a photo into ASCII art and saves a PNG and a .txt file.
 
 Examples:
     python asciify.py photo.jpg
@@ -49,6 +51,7 @@ def print_art(art: AsciiArt) -> None:
 
 
 def main() -> int:
+    """Parse arguments, convert every image, return the exit code."""
     parser = argparse.ArgumentParser(
         description="photo -> ascii art (PNG + TXT).",
         epilog=__doc__,

@@ -1,8 +1,10 @@
-"""Рисуем ASCII-арт в PNG.
+"""# render
 
-Не пишем текст построчно, а «собираем мозаику» из заранее нарисованных
-символов: так каждый символ стоит ровно в своей клетке, и цветной режим
-совпадает с буквами пиксель в пиксель.
+Draws `AsciiArt` as a PNG.
+
+Text is not typed line by line. Instead the picture is assembled like a mosaic
+from the pre-rendered character bitmaps, so every character sits exactly in its
+cell and color mode matches the letters pixel for pixel.
 """
 
 from __future__ import annotations
@@ -15,18 +17,19 @@ from PIL import Image
 from .converter import AsciiArt, Settings, convert_image
 from .glyphs import best_font_size, load_glyphs
 
-TARGET_WIDTH_PX = 2000  # примерная ширина итоговой PNG
+TARGET_WIDTH_PX = 2000  # roughly how wide the PNG comes out
 
 DARK_BG, DARK_FG = (14, 14, 16), (236, 236, 236)
 LIGHT_BG, LIGHT_FG = (250, 250, 247), (18, 18, 20)
 
 
 def render_png(art: AsciiArt, settings: Settings) -> Image.Image:
+    """Render the art to a PIL image, about `TARGET_WIDTH_PX` wide."""
     rows, cols = art.indices.shape
     glyphs = load_glyphs(best_font_size(cols, TARGET_WIDTH_PX), art.charset)
     ch, cw = glyphs.cell_h, glyphs.cell_w
 
-    # (rows, cols, ch, cw) -> одна большая маска «чернил» 0..1.
+    # (rows, cols, ch, cw) -> one big ink mask, 0..1.
     mask = glyphs.bitmaps[art.indices].transpose(0, 2, 1, 3).reshape(rows * ch, cols * cw)
     mask = mask[..., None]
 
@@ -42,11 +45,11 @@ def render_png(art: AsciiArt, settings: Settings) -> Image.Image:
     canvas[:] = bg
     canvas[pad : pad + rows * ch, pad : pad + cols * cw] = pixels
     img = Image.fromarray(np.clip(canvas + 0.5, 0, 255).astype(np.uint8), "RGB")
-    return img if art.colors is not None else img.convert("L")  # ч/б PNG весит меньше
+    return img if art.colors is not None else img.convert("L")  # grayscale PNG is smaller
 
 
 def convert_to_files(image: Image.Image, settings: Settings) -> tuple[bytes, bytes]:
-    """Всё сразу: фото -> (PNG в байтах, TXT в байтах). Используется ботом."""
+    """All in one: photo -> `(PNG bytes, TXT bytes)`. Used by the website."""
     art = convert_image(image, settings)
     png = io.BytesIO()
     render_png(art, settings).save(png, format="PNG", optimize=True)

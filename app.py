@@ -1,7 +1,17 @@
-"""The website: upload a photo, get the ASCII art PNG back as a download.
+"""# app
 
-Local:    python app.py   (http://localhost:8000)
-Railway:  started via Procfile (gunicorn).
+The website: upload a photo, get the ASCII art PNG back as a download.
+
+- `GET  /`        - the page (HTML, CSS and JS all inline in `PAGE`)
+- `POST /convert` - form field `photo` -> PNG attachment
+
+Photos are converted in memory and never written to disk.
+
+```bash
+python app.py        # local, http://localhost:8000
+```
+
+On Railway it runs via `Procfile` (gunicorn).
 """
 
 from __future__ import annotations
@@ -16,6 +26,7 @@ from PIL import Image, UnidentifiedImageError
 
 from ascii_art import Settings, convert_to_files
 
+# What every upload is converted with.
 SETTINGS = Settings(width=160, color=True, dark_bg=True)
 
 app = Flask(__name__)
@@ -122,11 +133,13 @@ addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('d
 
 @app.get("/")
 def index() -> Response:
+    """The upload page."""
     return Response(PAGE, mimetype="text/html")
 
 
 @app.post("/convert")
 def convert():
+    """Take the uploaded `photo`, return `<name>_ascii.png`. 400 if it's not an image."""
     file = request.files.get("photo")
     if file is None:
         return "no file", 400
@@ -143,6 +156,7 @@ def convert():
 
 @app.errorhandler(413)
 def too_big(_):
+    """Upload over `MAX_CONTENT_LENGTH`."""
     return "file is over 25 MB", 413
 
 
