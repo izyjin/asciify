@@ -6,6 +6,7 @@ Railway:   запускается через Procfile (gunicorn).
 
 from __future__ import annotations
 
+import html
 import io
 import os
 from pathlib import Path
@@ -20,52 +21,103 @@ SETTINGS = Settings(width=160, color=True, dark_bg=True)
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 МБ
 
-PAGE = """<!doctype html>
-<html lang="ru">
+BANNER = r"""
+                   _  _   __
+  __ _  ___   ___ (_)(_) / _| _   _
+ / _` |/ __| / __|| || || |_ | | | |
+| (_| |\__ \| (__ | || ||  _|| |_| |
+ \__,_||___/ \___||_||_||_|   \__, |
+                              |___/
+"""
+
+PAGE = r"""<!doctype html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>asciify</title>
 <style>
   html,body{height:100%;margin:0}
-  body{background:#0e0e10;color:#ececec;font:16px/1.4 ui-monospace,Consolas,Menlo,monospace;
-       display:grid;place-items:center}
-  label{display:block;padding:2.5rem 3.5rem;border:1px dashed #555;cursor:pointer;text-align:center}
-  label:hover,body.drag label{border-color:#ececec}
+  body{background:#0e0e10;color:#ececec;font:clamp(10px,2.6vw,15px)/1.25 ui-monospace,Consolas,Menlo,monospace;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6em}
+  pre{margin:0;font:inherit;white-space:pre}
+  #logo{color:#ececec}
+  #field{color:#3a3a40;transition:color .4s}
+  body.busy #field{color:#9a9aa3}
+  #box{cursor:pointer;color:#8a8a92;transition:color .2s}
+  #box:hover,body.drag #box,body.busy #box{color:#ececec}
   input{display:none}
-  small{display:block;margin-top:.5rem;color:#777}
+  footer{color:#4a4a52}
+  footer a{color:inherit}
+  footer a:hover{color:#ececec}
 </style>
 </head>
 <body>
-<label><span id="t">загрузить фото</span><small id="s">или перетащи сюда</small>
-<input type="file" id="f" accept="image/*"></label>
+<pre id="logo">{{BANNER}}</pre>
+<pre id="field"></pre>
+<pre id="box" role="button" tabindex="0"></pre>
+<input type="file" id="f" accept="image/*">
+<footer>photo &rarr; ascii &middot; <a href="https://github.com/izyjin/asciify">source</a></footer>
 <script>
-const f=document.getElementById('f'),t=document.getElementById('t'),s=document.getElementById('s');
+const W=40, RAMP=" .':;=cixoVXO0BM";
+const f=document.getElementById('f'), box=document.getElementById('box'), field=document.getElementById('field');
 let busy=false;
+
+function pad(s){s=s.slice(0,W);const l=Math.floor((W-s.length)/2);return ' '.repeat(l)+s+' '.repeat(W-s.length-l)}
+function draw(a,b){
+  const edge='+'+'-'.repeat(W)+'+', empty='|'+' '.repeat(W)+'|';
+  box.textContent=[edge,empty,'|'+pad(a)+'|','|'+pad(b)+'|',empty,edge].join('\n');
+}
+draw('[ drop a photo ]','or click to choose one');
+
+// живое ascii-поле: плазма из той же шкалы плотности, что и у конвертера
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t=0;
+function plasma(){
+  const rows=[];
+  for(let y=0;y<4;y++){
+    let r='';
+    for(let x=0;x<W+2;x++){
+      const v=Math.sin(x*.21+t)+Math.sin(y*.9-t*.7)+Math.sin((x+y*3)*.13+t*.4);
+      r+=RAMP[Math.max(0,Math.min(RAMP.length-1,Math.floor((v+3)/6*RAMP.length)))];
+    }
+    rows.push(r);
+  }
+  field.textContent=rows.join('\n');
+  t+=busy?.25:.05;
+  if(!still||busy)requestAnimationFrame(plasma);
+}
+plasma();
+
 async function go(file){
-  if(!file||busy)return; busy=true;
-  t.textContent='обрабатываю…'; s.textContent=file.name;
+  if(!file||busy)return;
+  busy=true; document.body.classList.add('busy'); if(still)plasma();
+  draw('converting...',file.name);
   try{
     const fd=new FormData(); fd.append('photo',file);
     const r=await fetch('/convert',{method:'POST',body:fd});
     if(!r.ok)throw new Error(await r.text());
     const url=URL.createObjectURL(await r.blob());
     const a=document.createElement('a');
-    a.href=url; a.download=file.name.replace(/\\.[^.]+$/,'')+'_ascii.png';
+    a.href=url; a.download=file.name.replace(/\.[^.]+$/,'')+'_ascii.png';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
-    t.textContent='готово, ещё?'; s.textContent='загрузить фото';
+    draw('done :)','drop another one');
   }catch(e){
-    t.textContent='не вышло'; s.textContent=e.message||'ошибка';
-  }finally{busy=false; f.value='';}
+    draw('x_x  something broke',e.message||'error');
+  }finally{
+    busy=false; document.body.classList.remove('busy'); f.value='';
+  }
 }
+box.onclick=()=>f.click();
+box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}};
 f.onchange=()=>go(f.files[0]);
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
 addEventListener('dragleave',()=>document.body.classList.remove('drag'));
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');go(e.dataTransfer.files[0])});
 </script>
 </body>
-</html>"""
+</html>""".replace("{{BANNER}}", html.escape(BANNER.strip("\n")))
 
 
 @app.get("/")
@@ -77,12 +129,12 @@ def index() -> Response:
 def convert():
     file = request.files.get("photo")
     if file is None:
-        return "нет файла", 400
+        return "no file", 400
     try:
         image = Image.open(file.stream)
         image.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
-        return "это не картинка", 400
+        return "that's not an image", 400
 
     png, _ = convert_to_files(image, SETTINGS)
     name = f"{Path(file.filename or 'photo').stem}_ascii.png"
@@ -91,7 +143,7 @@ def convert():
 
 @app.errorhandler(413)
 def too_big(_):
-    return "файл больше 25 МБ", 413
+    return "file is over 25 MB", 413
 
 
 if __name__ == "__main__":
