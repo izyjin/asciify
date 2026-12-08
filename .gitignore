@@ -1,0 +1,17 @@
+# Виртуальное окружение Python
+.venv/
+venv/
+
+# Результаты конвертации
+output/
+
+# Мусор Python
+__pycache__/
+*.pyc
+
+# Системное
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
