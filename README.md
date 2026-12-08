@@ -120,5 +120,6 @@ samples/              тестовые фото
 
 ## Лицензии
 
+- Код: [MIT](LICENSE) — можно свободно использовать, менять и распространять.
 - Шрифт DejaVu Sans Mono: свободная лицензия, см. `fonts/LICENSE-DejaVu.txt`.
 - Тестовые фото в `samples/` взяты из набора данных [scikit-image](https://github.com/scikit-image/scikit-image) (public domain / CC0).
