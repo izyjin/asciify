@@ -3,6 +3,8 @@
 Превращает фото в **качественный ASCII-арт**, а не в «кашу» из случайных букв.
 На выходе получается **PNG-картинка** и **.txt** файл. Можно сделать чёрно-белый или цветной вариант, на тёмном или светлом фоне.
 
+**Попробовать онлайн:** https://asciify-production-a4d3ff12.up.railway.app/
+
 ```
  .'',,::::,,:__=ixx]|/!_!=______)c>>>||ccc|iiii]xxoooVVVX000
 .'`','',,:_/|ixxxi|///oO0BBBBBBB0OV\\\cc|||\/|ixxoxx]ooVVXX0
@@ -80,13 +82,9 @@ python asciify.py photo.jpg --help                   # справка
 
 ## Сайт
 
-`app.py` — минимальная веб-страница: выбираешь фото, и сразу скачивается цветной ASCII-арт в PNG (ширина 160, тёмный фон).
+**https://asciify-production-a4d3ff12.up.railway.app/** — выбираешь фото, и сразу скачивается цветной ASCII-арт в PNG.
 
-```bash
-python app.py        # http://localhost:8000
-```
-
-На [Railway](https://railway.com) деплоится как есть: New Project → Deploy from GitHub repo, а потом Settings → Networking → Generate Domain. Команду запуска Railway берёт из `Procfile`.
+Запустить сайт у себя: `python app.py`, потом открыть http://localhost:8000
 
 ## Сравнение качества
 
