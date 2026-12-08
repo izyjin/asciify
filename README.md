@@ -1,135 +1,66 @@
-# asciify
-
-Превращает фото в **качественный ASCII-арт**, а не в «кашу» из случайных букв.
-На выходе получается **PNG-картинка** и **.txt** файл. Можно сделать чёрно-белый или цветной вариант, на тёмном или светлом фоне.
-
-**Попробовать онлайн:** https://asciify-production-a4d3ff12.up.railway.app/
-
 ```
- .'',,::::,,:__=ixx]|/!_!=______)c>>>||ccc|iiii]xxoooVVVX000
-.'`','',,:_/|ixxxi|///oO0BBBBBBB0OV\\\cc|||\/|ixxoxx]ooVVXX0
----`'',_//ooooxx[//o0B0OXXXOOOO0000BBV\|c<i<ii[[|]xxxooVVVO0
-..-._//xoooV/]>\|/OM0VVVVVVVVVXOO0000BBo/o\xxxx|)<)>|xoooVO0
-''_//oxoVo/c]/c<||MBVVVoooxxxxooVVXO0OBMOO|xxx[[<<]]xooooXO0
-//oVxo/x/(//|c</=XM0Vo/\!-_!!__-=]oVXO0MBX\|xxi||xxxxooVXOOX
-/o////=////c====<|MB||\ciooooooV\\)]oVOMX|\\\|[xoxxooooVOOOO
-//////VVoc\c=====|\MOoVVXXXXXXXXXXVooVBB|!!!\\xxxoooVVVVoooX
-/ioVVVVo|>====\\)=\\OBB0OOOOOOOOOOOO0BX/;====\\oooooooooooix
-VVXVoVV|)/==/)|xxx\\\\\OBBB000000BBO///_/(>>cc]oxx]xxooooooo
+                   _  _   __
+  __ _  ___   ___ (_)(_) / _| _   _
+ / _` |/ __| / __|| || || |_ | | | |
+| (_| |\__ \| (__ | || ||  _|| |_| |
+ \__,_||___/ \___||_||_||_|   \__, |
+                              |___/
 ```
-<sub>Чашка кофе, ширина 60 символов (`samples/coffee.png`)</sub>
 
-## Установка
+photo → ascii. not a random letter soup, every character is picked by its shape.
 
-Нужен **Python 3.10 или новее** ([python.org](https://www.python.org/downloads/)).
-На Windows в установщике поставьте галочку **«Add python.exe to PATH»**.
+**→ [asciify-production-a4d3ff12.up.railway.app](https://asciify-production-a4d3ff12.up.railway.app/)** drop a photo, get a png.
 
-1. Скачайте проект: зелёная кнопка **Code → Download ZIP** (и распакуйте) или
+<img src="docs/site.png" width="480" alt="the site">
 
-   ```bash
-   git clone https://github.com/izyjin/asciify.git
-   cd asciify
-   ```
+## examples
 
-2. Откройте терминал в папке проекта и создайте окружение («коробку» для библиотек проекта):
+![astronaut, color](docs/astronaut.png)
+![cat, color](docs/cat.png)
+![camera, black and white](docs/camera.png)
+![coffee, light background](docs/coffee.png)
 
-   **Windows (PowerShell):**
-   ```powershell
-   python -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
+up close:
 
-   **macOS / Linux:**
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
+![zoomed in](docs/zoom.png)
 
-   Строку `activate` нужно повторять каждый раз, когда открываете новый терминал.
-   Активное окружение видно по приставке `(.venv)` в начале строки.
+## run it yourself
 
-## Использование
+python 3.10+
 
 ```bash
-python asciify.py photo.jpg
+git clone https://github.com/izyjin/asciify.git && cd asciify
+python -m venv .venv
+.venv\Scripts\activate          # macOS / linux: source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Результат появится в папке `output/`: `photo_w160_bw_dark.png` и `photo_w160_bw_dark.txt`.
+```bash
+python asciify.py photo.jpg                 # -> output/photo_w160_bw_dark.png + .txt
+python asciify.py photo.jpg -w 220 -c       # wider, in color
+python asciify.py photo.jpg -w 80 -p        # print to the terminal
+python asciify.py photos/ -o results/       # a whole folder
+python app.py                               # the website, on localhost:8000
+```
 
-| Опция | Что делает |
+| flag | |
 |---|---|
-| `-w 220`, `--width 220` | ширина в символах (по умолчанию 160; чем больше, тем детальнее) |
-| `-c`, `--color` | цветной режим |
-| `--light` | светлый фон с тёмными символами (по умолчанию тёмный фон) |
-| `-o папка`, `--output папка` | куда сохранять (по умолчанию `output/`) |
-| `-p`, `--print` | дополнительно вывести арт прямо в терминал (с `-c` в цвете) |
+| `-w`, `--width` | width in characters, default 160 |
+| `-c`, `--color` | color |
+| `--light` | light background |
+| `-o`, `--output` | output folder, default `output/` |
+| `-p`, `--print` | also print to the terminal |
 
-Примеры:
+## how it works
 
-```bash
-python asciify.py photo.jpg --width 220 --color      # детально и в цвете
-python asciify.py photo.jpg -w 80 --print            # посмотреть прямо в терминале
-python asciify.py my_photos/ -o results/             # все фото из папки
-python asciify.py photo.jpg --help                   # справка
-```
+1. **preprocess:** autocontrast, CLAHE, unsharp mask, gamma. only brightness is touched, so colors stay true
+2. **measure the font:** every glyph of DejaVu Sans Mono is rendered and its ink measured, which builds the density ramp ` .':;=cixoVXO0BM`
+3. **match by shape:** the photo is cut into cells, each cell picks the glyph that looks most like it, not just the one that's equally dark
+4. **edges:** sobel finds lines and puts `/ \ | - _` on them
+5. **render:** the png is assembled from the same glyph bitmaps, so every character lands exactly in its cell
 
-Советы:
-- `.txt` открывайте **моноширинным** шрифтом (Consolas, Courier, Menlo), иначе строки «поедут».
-- В Блокноте белый фон, поэтому для `.txt` лучше подходит режим `--light`.
-- Лучше всего получаются контрастные фото с понятным силуэтом.
+knobs live in `ascii_art/converter.py` (`Tuning`) and `ascii_art/preprocess.py` (`PreprocessParams`). `python scripts/test_convert.py` reruns all `samples/` to compare.
 
-## Сайт
+## license
 
-**https://asciify-production-a4d3ff12.up.railway.app/** — выбираешь фото, и сразу скачивается цветной ASCII-арт в PNG.
-
-Запустить сайт у себя: `python app.py`, потом открыть http://localhost:8000
-
-## Сравнение качества
-
-Скрипт конвертирует все фото из `samples/` в разных режимах и складывает результат в `output/`. Удобно, если вы меняете настройки и хотите сравнить «до/после»:
-
-```bash
-python scripts/test_convert.py                       # ширина 160, все режимы
-python scripts/test_convert.py --widths 100 160 220  # три ширины
-```
-
-## Как это работает
-
-1. **Предобработка:** автоконтраст → CLAHE (локальный контраст) → лёгкая резкость (unsharp mask) → гамма-коррекция. Обрабатывается только яркость, поэтому цвета не искажаются.
-2. **Измерение шрифта.** Каждый символ рисуется шрифтом DejaVu Sans Mono (лежит в `fonts/`), и программа меряет, сколько в нём «чернил». Из этого **автоматически** строится шкала плотности: 16 символов с равным шагом по яркости, сейчас это ` .':;=cixoVXO0BM`. К ней добавляются символы с выраженной формой: `/ \ | - _ ( ) < > ^ …`.
-3. **Пропорции из шрифта.** Клетка символа примерно вдвое выше, чем шире. Это соотношение берётся из метрик шрифта, поэтому картинка не вытягивается.
-4. **Выбор символа по форме.** Фото режется на клетки, и каждая клетка сравнивается со всеми символами по плотности и по рисунку внутри (корреляция пикселей). Побеждает самый похожий символ. В ровных местах форма почти не учитывается, поэтому заливка получается чистой, без «каши».
-5. **Контуры.** Детектор краёв Sobel находит линии, и на них ставятся направленные символы `/ \ | - _`.
-6. **Рисование PNG.** Картинка собирается из тех же нарисованных символов, так что каждый символ точно попадает в свою клетку (в цветном режиме тоже).
-
-### Тонкая настройка
-
-Параметры собраны в двух местах:
-
-- `ascii_art/converter.py`, класс `Tuning`: `shape_weight` (важность формы), `edge_quantile` / `edge_min_strength` (меньше значение — больше контурных символов), `edge_coherence` (насколько прямой должна быть линия).
-- `ascii_art/preprocess.py`, класс `PreprocessParams`: `clahe_clip`, `unsharp_amount`, `gamma`.
-
-После изменений запустите `scripts/test_convert.py` и сравните результаты.
-
-## Структура проекта
-
-```
-asciify.py            команда для терминала
-app.py                сайт (Flask)
-ascii_art/            движок конвертации
-  glyphs.py           рисование и измерение символов, шкала плотности
-  preprocess.py       предобработка фото
-  converter.py        выбор символов (форма + контуры)
-  render.py           рисование PNG
-scripts/test_convert.py   пакетная проверка на samples/
-fonts/                DejaVu Sans Mono + лицензия
-samples/              тестовые фото
-```
-
-## Лицензии
-
-- Код: [MIT](LICENSE) — можно свободно использовать, менять и распространять.
-- Шрифт DejaVu Sans Mono: свободная лицензия, см. `fonts/LICENSE-DejaVu.txt`.
-- Тестовые фото в `samples/` взяты из набора данных [scikit-image](https://github.com/scikit-image/scikit-image) (public domain / CC0).
+[MIT](LICENSE). font: DejaVu Sans Mono ([license](fonts/LICENSE-DejaVu.txt)). sample photos from [scikit-image](https://github.com/scikit-image/scikit-image) (public domain / CC0).

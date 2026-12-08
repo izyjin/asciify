@@ -1,7 +1,7 @@
-"""Веб-версия: загружаешь фото — сразу скачивается ASCII-арт в PNG.
+"""The website: upload a photo, get the ASCII art PNG back as a download.
 
-Локально:  python app.py   (откроется на http://localhost:8000)
-Railway:   запускается через Procfile (gunicorn).
+Local:    python app.py   (http://localhost:8000)
+Railway:  started via Procfile (gunicorn).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from ascii_art import Settings, convert_to_files
 SETTINGS = Settings(width=160, color=True, dark_bg=True)
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 МБ
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB
 
 BANNER = r"""
                    _  _   __
@@ -70,7 +70,7 @@ function draw(a,b){
 }
 draw('[ drop a photo ]','or click to choose one');
 
-// живое ascii-поле: плазма из той же шкалы плотности, что и у конвертера
+// live ascii field: plasma drawn with the converter's own density ramp
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let t=0;
 function plasma(){

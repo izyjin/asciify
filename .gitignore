@@ -1,15 +1,15 @@
-# Виртуальное окружение Python
+# python venv
 .venv/
 venv/
 
-# Результаты конвертации
+# conversion results
 output/
 
-# Мусор Python
+# python junk
 __pycache__/
 *.pyc
 
-# Системное
+# os / editors
 Thumbs.db
 desktop.ini
 .DS_Store

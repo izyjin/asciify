@@ -1,6 +1,6 @@
-"""Превращает фото в ASCII-арт: сохраняет PNG-картинку и .txt файл.
+"""Turns a photo into ASCII art: saves a PNG and a .txt file.
 
-Примеры:
+Examples:
     python asciify.py photo.jpg
     python asciify.py photo.jpg --width 220 --color
     python asciify.py photo.jpg --light --print
@@ -23,7 +23,7 @@ IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".gif"}
 
 
 def collect_images(paths: list[Path]) -> list[Path]:
-    """Файлы берём как есть, из папок — все картинки внутри."""
+    """Files as is, folders -> every image inside."""
     found: list[Path] = []
     for p in paths:
         if p.is_dir():
@@ -31,17 +31,17 @@ def collect_images(paths: list[Path]) -> list[Path]:
         elif p.is_file():
             found.append(p)
         else:
-            print(f"Не найдено: {p}", file=sys.stderr)
+            print(f"Not found: {p}", file=sys.stderr)
     return found
 
 
 def print_art(art: AsciiArt) -> None:
-    """Печатает арт в терминал; в цветном режиме — с 24-битными ANSI-цветами."""
+    """Prints the art to the terminal, with 24-bit ANSI colors in color mode."""
     if art.colors is None:
         sys.stdout.write(art.text)
         return
     if os.name == "nt":
-        os.system("")  # включает поддержку ANSI-цветов в консоли Windows
+        os.system("")  # enables ANSI colors in the Windows console
     out = []
     for line, row in zip(art.lines, art.colors):
         out.append("".join(f"\x1b[38;2;{r};{g};{b}m{ch}" for ch, (r, g, b) in zip(line, row)) + "\x1b[0m")
@@ -50,24 +50,24 @@ def print_art(art: AsciiArt) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Фото -> качественный ASCII-арт (PNG + TXT).",
+        description="photo -> ascii art (PNG + TXT).",
         epilog=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("inputs", nargs="+", type=Path, help="фото или папки с фото")
-    parser.add_argument("-w", "--width", type=int, default=160, help="ширина в символах (по умолчанию 160)")
-    parser.add_argument("-c", "--color", action="store_true", help="цветной режим")
-    parser.add_argument("--light", action="store_true", help="светлый фон (по умолчанию тёмный)")
-    parser.add_argument("-o", "--output", type=Path, default=Path("output"), help="куда сохранять (по умолчанию output/)")
-    parser.add_argument("-p", "--print", action="store_true", dest="print_", help="также вывести арт в терминал")
+    parser.add_argument("inputs", nargs="+", type=Path, help="photos or folders of photos")
+    parser.add_argument("-w", "--width", type=int, default=160, help="width in characters (default 160)")
+    parser.add_argument("-c", "--color", action="store_true", help="color mode")
+    parser.add_argument("--light", action="store_true", help="light background (default dark)")
+    parser.add_argument("-o", "--output", type=Path, default=Path("output"), help="output folder (default output/)")
+    parser.add_argument("-p", "--print", action="store_true", dest="print_", help="also print the art to the terminal")
     args = parser.parse_args()
 
     if not 10 <= args.width <= 600:
-        parser.error("ширина должна быть от 10 до 600 символов")
+        parser.error("width must be between 10 and 600 characters")
 
     images = collect_images(args.inputs)
     if not images:
-        print("Нет картинок для обработки.", file=sys.stderr)
+        print("No images to convert.", file=sys.stderr)
         return 1
 
     settings = Settings(width=args.width, color=args.color, dark_bg=not args.light)
@@ -80,7 +80,7 @@ def main() -> int:
             image = Image.open(path)
             image.load()
         except (UnidentifiedImageError, OSError) as e:
-            print(f"Пропускаю {path}: не удалось открыть ({e})", file=sys.stderr)
+            print(f"Skipping {path}: cannot open ({e})", file=sys.stderr)
             failed += 1
             continue
 
@@ -93,7 +93,7 @@ def main() -> int:
 
         if args.print_:
             print_art(art)
-        print(f"[OK] {path.name} -> {stem}.png / .txt  ({time.perf_counter() - started:.2f} с)")
+        print(f"[OK] {path.name} -> {stem}.png / .txt  ({time.perf_counter() - started:.2f} s)")
 
     return 1 if failed else 0
 

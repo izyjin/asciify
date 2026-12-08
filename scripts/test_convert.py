@@ -1,11 +1,11 @@
-"""Конвертирует все фото из samples/ в output/ — без Telegram.
+"""Converts every photo in samples/ into output/, in all modes.
 
-Запуск (из папки проекта, с активированным окружением):
+Run from the project folder with the venv active:
     python scripts/test_convert.py
     python scripts/test_convert.py --widths 100 160 220
     python scripts/test_convert.py --modes color --bg dark
 
-В output/ появятся файлы вида  cat_w160_bw_dark.png  и  cat_w160_bw_dark.txt
+output/ gets files like  cat_w160_bw_dark.png  and  cat_w160_bw_dark.txt
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))  # чтобы найти пакет ascii_art
+sys.path.insert(0, str(ROOT))  # so the ascii_art package is importable
 
 from PIL import Image  # noqa: E402
 
@@ -38,13 +38,13 @@ def main() -> None:
 
     photos = sorted(p for p in args.input.iterdir() if p.suffix.lower() in IMAGE_EXT)
     if not photos:
-        print(f"В папке {args.input} нет картинок. Положите туда .jpg/.png и запустите снова.")
+        print(f"No images in {args.input}. Put some .jpg/.png there and run again.")
         return
     args.output.mkdir(parents=True, exist_ok=True)
 
     glyphs = load_glyphs(MATCH_FONT_SIZE, CHARSET)
-    print(f"Клетка символа: {glyphs.cell_w}x{glyphs.cell_h} px, пропорция {glyphs.aspect:.2f}")
-    print(f"Набор символов (от светлого к тёмному): {glyphs.ramp!r}\n")
+    print(f"Glyph cell: {glyphs.cell_w}x{glyphs.cell_h} px, aspect {glyphs.aspect:.2f}")
+    print(f"Density ramp (light to dark):{glyphs.ramp!r}\n")
 
     for photo in photos:
         image = Image.open(photo)
@@ -62,9 +62,9 @@ def main() -> None:
                     png.save(args.output / f"{stem}.png", optimize=True)
                     (args.output / f"{stem}.txt").write_text(art.text, encoding="utf-8")
                     rows, cols = art.indices.shape
-                    print(f"{stem:<34} {cols}x{rows} символов, {png.width}x{png.height} px, {elapsed:.2f} с")
+                    print(f"{stem:<34} {cols}x{rows} chars, {png.width}x{png.height} px, {elapsed:.2f} s")
 
-    print(f"\nГотово! Результаты в папке: {args.output}")
+    print(f"\nDone. Results in:{args.output}")
 
 
 if __name__ == "__main__":
